@@ -1,0 +1,1 @@
+- sky.hdr: "Kloofendal 48d Partly Cloudy (Pure Sky)" by Greg Zaal and Jarod Guest, https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky, CC0

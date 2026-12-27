@@ -87,7 +87,7 @@ function GamePage() {
       onPointerUp={() => (last.current = null)}
       onPointerCancel={() => (last.current = null)}
     >
-      <Canvas dpr={[1, 1.5]} camera={{ fov: 68, near: 1, far: 320, position: [0, 24, 8] }}>
+      <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 68, near: 1, far: 320, position: [0, 24, 8] }}>
         <Scene game={game} playing={playing} keys={keys} onFrame={onFrame} onReady={onReady} />
       </Canvas>
 
