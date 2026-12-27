@@ -12,6 +12,11 @@ export const COIN_STEP = 4;
 export const COINS_PER_GROUP = 5;
 const COIN_SPAN = 280;
 const HIT = 0.45;
+const BRAND_ROWS = [
+  [4, -1],
+  [10, 1],
+  [16, -1],
+] as const;
 
 export interface Building {
   obstacle: boolean;
@@ -23,6 +28,7 @@ export interface Building {
   d: number;
   h: number;
   tint: number;
+  brand?: boolean; // company headquarters: taller glass tower that carries the company sign
 }
 export interface CoinGroup {
   x: number;
@@ -66,6 +72,12 @@ function roll(b: Building) {
     b.d = rnd(10, 14);
     b.x = b.side * (25 + b.slot * 20);
     b.h = rnd(18, 48) + b.slot * 18;
+    if (b.brand) {
+      b.w = rnd(15, 18);
+      b.x = b.side * 25;
+      b.h = rnd(52, 60);
+      b.tint = 4;
+    }
   }
 }
 
@@ -101,6 +113,8 @@ export function createGame(): Game {
     for (const side of [-1, 1])
       for (let slot = 0; slot < 3; slot++) {
         const b: Building = { obstacle: false, slot, side, x: 0, z: 20 - r * 16, w: 1, d: 1, h: 1, tint: 0 };
+        // Three headquarters towers next to the street, spread along the city.
+        if (slot === 0 && BRAND_ROWS.some(([row, s]) => row === r && s === side)) b.brand = true;
         roll(b);
         g.buildings.push(b);
       }

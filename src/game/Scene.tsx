@@ -131,6 +131,37 @@ function pavementTexture() {
   return t;
 }
 
+const SIGN_ASPECT = 2.4;
+function signTexture() {
+  const c = document.createElement("canvas");
+  c.width = 1024;
+  c.height = 1024 / SIGN_ASPECT;
+  const x = c.getContext("2d")!;
+  const bg = x.createLinearGradient(0, 0, 0, c.height);
+  bg.addColorStop(0, "#0d2a6b");
+  bg.addColorStop(1, "#071538");
+  x.fillStyle = bg;
+  x.fillRect(0, 0, c.width, c.height);
+  x.strokeStyle = "#ffffff";
+  x.lineWidth = 8;
+  x.strokeRect(8, 8, c.width - 16, c.height - 16);
+  x.textBaseline = "middle";
+  x.textAlign = "center";
+  // Two lines, the name shrunk if needed so it always fits the panel.
+  let size = 200;
+  do x.font = `900 ${size}px system-ui, Arial, sans-serif`;
+  while (x.measureText("KORNYEI").width > c.width - 90 && (size -= 6) > 60);
+  x.fillStyle = "#ffffff";
+  x.fillText("KORNYEI", c.width / 2, c.height * 0.36);
+  x.font = "700 118px system-ui, Arial, sans-serif";
+  x.fillStyle = "#7fd4ff";
+  x.fillText("Tech Inc", c.width / 2, c.height * 0.76);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
 function facadeMaterial([map, surface]: readonly [THREE.Texture, THREE.Texture]) {
   const m = new THREE.MeshStandardMaterial({ map, roughnessMap: surface, metalnessMap: surface, roughness: 1, metalness: 1 });
   // Tile the windows by each building's real size instead of stretching them.
@@ -176,6 +207,8 @@ export function Scene({ game, playing, keys, onFrame, onReady }: Props) {
   const player = useRef<THREE.Group>(null);
   const wingL = useRef<THREE.Group>(null);
   const wingR = useRef<THREE.Group>(null);
+  const signs = useRef<(THREE.Group | null)[]>([]);
+  const signMap = useMemo(signTexture, []);
   const ready = useRef(0);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const col = useMemo(() => new THREE.Color(), []);
@@ -249,6 +282,24 @@ export function Scene({ game, playing, keys, onFrame, onReady }: Props) {
         m.instanceMatrix.needsUpdate = true;
         if (m.instanceColor) m.instanceColor.needsUpdate = true;
       }
+    }
+
+    // Company signs: one facing the player, one facing the street, near the top of each headquarters.
+    let sn = 0;
+    for (const b of g.buildings) {
+      if (!b.brand) continue;
+      const grp = signs.current[sn++];
+      const front = grp?.children[0];
+      const street = grp?.children[1];
+      if (!grp || !front || !street) continue;
+      grp.position.set(b.x, b.h, b.z);
+      const fw = b.w - 1.2;
+      front.position.set(0, -0.8 - fw / SIGN_ASPECT / 2, b.d / 2 + 0.08);
+      front.scale.set(fw, fw / SIGN_ASPECT, 1);
+      const sw = b.d - 1.2;
+      street.position.set(-b.side * (b.w / 2 + 0.08), -0.8 - sw / SIGN_ASPECT / 2, 0);
+      street.rotation.y = (-b.side * Math.PI) / 2;
+      street.scale.set(sw, sw / SIGN_ASPECT, 1);
     }
 
     const tm = trunks.current;
@@ -364,6 +415,17 @@ export function Scene({ game, playing, keys, onFrame, onReady }: Props) {
         <cylinderGeometry args={[0.75, 0.75, 0.18, 24]} />
         <meshStandardMaterial color="#ffc93c" metalness={1} roughness={0.22} emissive="#ff9a00" emissiveIntensity={0.9} />
       </instancedMesh>
+
+      {[0, 1, 2].map((i) => (
+        <group key={i} ref={(el) => void (signs.current[i] = el)}>
+          {[0, 1].map((j) => (
+            <mesh key={j}>
+              <planeGeometry />
+              <meshStandardMaterial map={signMap} emissiveMap={signMap} emissive="#ffffff" emissiveIntensity={0.55} roughness={0.5} />
+            </mesh>
+          ))}
+        </group>
+      ))}
 
       <group ref={player}>
         {/* body, flying head first toward the city */}
