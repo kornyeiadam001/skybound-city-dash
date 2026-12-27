@@ -29,6 +29,7 @@ export interface Building {
   h: number;
   tint: number;
   brand?: boolean; // company headquarters: taller glass tower that carries the company sign
+  low?: boolean; // short building in front of a headquarters, so its sign is not hidden
 }
 export interface CoinGroup {
   x: number;
@@ -78,6 +79,7 @@ function roll(b: Building) {
       b.h = rnd(52, 60);
       b.tint = 4;
     }
+    if (b.low) b.h = rnd(9, 15);
   }
 }
 
@@ -115,6 +117,7 @@ export function createGame(): Game {
         const b: Building = { obstacle: false, slot, side, x: 0, z: 20 - r * 16, w: 1, d: 1, h: 1, tint: 0 };
         // Three headquarters towers next to the street, spread along the city.
         if (slot === 0 && BRAND_ROWS.some(([row, s]) => row === r && s === side)) b.brand = true;
+        if (slot === 0 && BRAND_ROWS.some(([row, s]) => (row === r + 1 || row === r + 2) && s === side)) b.low = true;
         roll(b);
         g.buildings.push(b);
       }
