@@ -12,11 +12,7 @@ export const COIN_STEP = 4;
 export const COINS_PER_GROUP = 5;
 const COIN_SPAN = 280;
 const HIT = 0.45;
-const BRAND_ROWS = [
-  [4, -1],
-  [10, 1],
-  [16, -1],
-] as const;
+const BRAND_ROWS = [1, 4, 6]; // which three middle towers are company headquarters
 
 export interface Building {
   obstacle: boolean;
@@ -28,8 +24,7 @@ export interface Building {
   d: number;
   h: number;
   tint: number;
-  brand?: boolean; // company headquarters: taller glass tower that carries the company sign
-  low?: boolean; // short building in front of a headquarters, so its sign is not hidden
+  brand?: boolean; // company headquarters: a tall glass tower in the flight path that carries the company sign
 }
 export interface CoinGroup {
   x: number;
@@ -68,18 +63,16 @@ function roll(b: Building) {
     }
     b.d = rnd(8, 12);
     b.h = Math.random() < (b.slot === 2 ? 0.6 : 0.35) ? 75 : rnd(8, 30);
+    if (b.brand) {
+      b.w = 9;
+      b.h = 75;
+      b.tint = 4;
+    }
   } else {
     b.w = rnd(12, 18);
     b.d = rnd(10, 14);
     b.x = b.side * (25 + b.slot * 20);
     b.h = rnd(18, 48) + b.slot * 18;
-    if (b.brand) {
-      b.w = rnd(15, 18);
-      b.x = b.side * 25;
-      b.h = rnd(52, 60);
-      b.tint = 4;
-    }
-    if (b.low) b.h = rnd(9, 15);
   }
 }
 
@@ -115,9 +108,6 @@ export function createGame(): Game {
     for (const side of [-1, 1])
       for (let slot = 0; slot < 3; slot++) {
         const b: Building = { obstacle: false, slot, side, x: 0, z: 20 - r * 16, w: 1, d: 1, h: 1, tint: 0 };
-        // Three headquarters towers next to the street, spread along the city.
-        if (slot === 0 && BRAND_ROWS.some(([row, s]) => row === r && s === side)) b.brand = true;
-        if (slot === 0 && BRAND_ROWS.some(([row, s]) => (row === r + 1 || row === r + 2) && s === side)) b.low = true;
         roll(b);
         g.buildings.push(b);
       }
@@ -129,6 +119,7 @@ export function createGame(): Game {
     }
   for (let r = 0; r < 8; r++) {
     const b: Building = { obstacle: true, slot: 2, side: 0, x: 0, z: -110 - r * 40, w: 1, d: 1, h: 1, tint: 0 };
+    if (BRAND_ROWS.includes(r)) b.brand = true;
     roll(b);
     g.buildings.push(b);
   }

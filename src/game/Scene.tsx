@@ -284,22 +284,18 @@ export function Scene({ game, playing, keys, onFrame, onReady }: Props) {
       }
     }
 
-    // Company signs: one facing the player, one facing the street, near the top of each headquarters.
+    // Company signs on the face the player flies toward, at two heights so one is always in view.
     let sn = 0;
     for (const b of g.buildings) {
       if (!b.brand) continue;
       const grp = signs.current[sn++];
-      const front = grp?.children[0];
-      const street = grp?.children[1];
-      if (!grp || !front || !street) continue;
-      grp.position.set(b.x, b.h, b.z);
-      const fw = b.w - 1.2;
-      front.position.set(0, -0.8 - fw / SIGN_ASPECT / 2, b.d / 2 + 0.08);
-      front.scale.set(fw, fw / SIGN_ASPECT, 1);
-      const sw = b.d - 1.2;
-      street.position.set(-b.side * (b.w / 2 + 0.08), -0.8 - sw / SIGN_ASPECT / 2, 0);
-      street.rotation.y = (-b.side * Math.PI) / 2;
-      street.scale.set(sw, sw / SIGN_ASPECT, 1);
+      if (!grp) continue;
+      grp.position.set(b.x, 0, b.z + b.d / 2 + 0.08);
+      const fw = b.w - 0.6;
+      grp.children.forEach((m, k) => {
+        m.position.y = k ? 13 : 33;
+        m.scale.set(fw, fw / SIGN_ASPECT, 1);
+      });
     }
 
     const tm = trunks.current;
